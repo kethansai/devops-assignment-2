@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# Istio VirtualService — mirrors 100% of traffic to the shadow service.
+# Apply this only on an Istio-enabled cluster.
+# ---------------------------------------------------------------------------
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+spec:
+  hosts:
+    - aceest-fitness-primary
+  http:
+    - route:
+        - destination:
+            host: aceest-fitness-primary
+      mirror:
+        host: aceest-fitness-shadow
+      mirrorPercentage:
+        value: 100.0

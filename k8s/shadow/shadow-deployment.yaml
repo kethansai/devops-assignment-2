@@ -1,0 +1,75 @@
+# ---------------------------------------------------------------------------
+# Shadow Deployment (aka Traffic Mirroring)
+#   - Primary receives and RESPONDS to user traffic.
+#   - Shadow receives a COPY of the traffic (mirrored by Istio VirtualService
+#     — see istio-mirror.yaml) but its responses are DISCARDED.
+#   - Used to validate new builds against real production traffic with zero
+#     user impact.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness-primary
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    role: primary
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aceest-fitness
+      role: primary
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        role: primary
+    spec:
+      containers:
+        - name: api
+          image: DOCKERHUB_USER/aceest-fitness:stable
+          ports: [{ containerPort: 5000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    role: shadow
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aceest-fitness
+      role: shadow
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        role: shadow
+    spec:
+      containers:
+        - name: api
+          image: DOCKERHUB_USER/aceest-fitness:IMAGE_TAG
+          ports: [{ containerPort: 5000 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-primary
+  namespace: aceest-fitness
+spec:
+  selector: { app: aceest-fitness, role: primary }
+  ports: [{ port: 80, targetPort: 5000 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-shadow
+  namespace: aceest-fitness
+spec:
+  selector: { app: aceest-fitness, role: shadow }
+  ports: [{ port: 80, targetPort: 5000 }]

@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------------------
+# Canary shared Service — selector omits `track` so both ReplicaSets match.
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-canary
+  namespace: aceest-fitness
+spec:
+  type: ClusterIP
+  selector:
+    app: aceest-fitness
+  ports:
+    - port: 80
+      targetPort: 5000

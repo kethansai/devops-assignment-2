@@ -1,0 +1,20 @@
+# ---------------------------------------------------------------------------
+# Blue-Green Shared Service
+#   - Points to one color at a time via `selector.color`.
+#   - Promote:  kubectl patch svc aceest-fitness-bg -n aceest-fitness \
+#                 -p '{"spec":{"selector":{"app":"aceest-fitness","color":"green"}}}'
+#   - Rollback: same patch with "blue".
+# ---------------------------------------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness-bg
+  namespace: aceest-fitness
+spec:
+  type: ClusterIP
+  selector:
+    app: aceest-fitness
+    color: blue        # <-- flip to "green" to promote, back to "blue" to roll back
+  ports:
+    - port: 80
+      targetPort: 5000

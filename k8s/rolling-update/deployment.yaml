@@ -1,0 +1,79 @@
+# ---------------------------------------------------------------------------
+# Rolling Update Deployment
+#   - Default Kubernetes strategy: old pods gradually replaced by new ones.
+#   - Safe baseline deployment used by the Jenkins pipeline on every build.
+#   - `kubectl rollout undo` provides instant rollback to the previous
+#     ReplicaSet, satisfying the rollback requirement.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    strategy: rolling
+spec:
+  replicas: 4
+  revisionHistoryLimit: 10          # keep last 10 ReplicaSets for rollback
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                   # 1 extra pod during rollout
+      maxUnavailable: 0             # zero-downtime
+  selector:
+    matchLabels:
+      app: aceest-fitness
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        version: stable
+    spec:
+      containers:
+        - name: api
+          image: DOCKERHUB_USER/aceest-fitness:IMAGE_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: DATABASE_URL
+              value: "/data/aceest_fitness.db"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: aceest-fitness
+  namespace: aceest-fitness
+spec:
+  type: ClusterIP
+  selector:
+    app: aceest-fitness
+  ports:
+    - port: 80
+      targetPort: 5000

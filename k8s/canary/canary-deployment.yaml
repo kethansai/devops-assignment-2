@@ -1,0 +1,30 @@
+# ---------------------------------------------------------------------------
+# Canary Release — CANARY track (receives ~10% of traffic)
+#   - Increase replicas gradually (1 → 2 → 5) to shift traffic share.
+#   - Rollback: `kubectl scale deploy aceest-fitness-canary --replicas=0`.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness-canary
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    track: canary
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: aceest-fitness
+      track: canary
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        track: canary
+    spec:
+      containers:
+        - name: api
+          image: DOCKERHUB_USER/aceest-fitness:IMAGE_TAG
+          ports:
+            - containerPort: 5000

@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# Blue-Green Deployment — GREEN (candidate / new release)
+#   - Deployed in parallel with BLUE and validated with smoke tests.
+#   - When validated, Service is patched to select color=green.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aceest-fitness-green
+  namespace: aceest-fitness
+  labels:
+    app: aceest-fitness
+    color: green
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: aceest-fitness
+      color: green
+  template:
+    metadata:
+      labels:
+        app: aceest-fitness
+        color: green
+        version: v3.3.0
+    spec:
+      containers:
+        - name: api
+          image: DOCKERHUB_USER/aceest-fitness:IMAGE_TAG
+          ports:
+            - containerPort: 5000
+          readinessProbe:
+            httpGet: { path: /, port: 5000 }
+            initialDelaySeconds: 3
+            periodSeconds: 5

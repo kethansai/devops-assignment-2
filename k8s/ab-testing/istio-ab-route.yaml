@@ -1,0 +1,19 @@
+# ---------------------------------------------------------------------------
+# Istio A/B routing: header `x-variant: B` → variant B, else variant A.
+# ---------------------------------------------------------------------------
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: aceest-fitness-ab
+  namespace: aceest-fitness
+spec:
+  hosts: ["aceest-fitness.example.com"]
+  http:
+    - match:
+        - headers:
+            x-variant:
+              exact: "B"
+      route:
+        - destination: { host: aceest-fitness-b }
+    - route:
+        - destination: { host: aceest-fitness-a }
